@@ -1,0 +1,2 @@
+VITE_SUPABASE_URL=https://ufjqyuznkwmxxuikgtai.supabase.co;
+VITE_SUPABASE_ANON_KEY=sb_publishable_cKKGKol4DaJvh0ptuAKsJQ__IvlFYp0;

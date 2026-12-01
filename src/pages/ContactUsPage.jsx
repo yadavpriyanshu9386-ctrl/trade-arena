@@ -5,6 +5,7 @@ import {
   MapPin,
   Send,
   CheckCircle2,
+  AlertTriangle,
   Copy,
   Check,
   MessageCircle,
@@ -14,17 +15,18 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useAuthWallet } from '../context/AuthWalletContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
-// Easy-to-edit Demo Contact Config (Update anytime in 1 place)
+// Easy-to-edit Contact Config (Update anytime in 1 place)
 const DEMO_CONTACT_CONFIG = {
-  supportEmail: 'support@tradearena.in',
-  businessEmail: 'priyanshu.dev@tradearena.in',
-  phoneDisplay: '+91 98765 43210',
-  whatsappNumber: '919876543210',
+  supportEmail: 'yadavpriyanshu9386@gmail.com',
+  businessEmail: 'support@tradearena.in',
+  phoneDisplay: '+91 7050862592',
+  whatsappNumber: '91 7050862592',
   location: 'UIET Campus, Rohtak & Delhi NCR, India',
   workingHours: 'Mon – Sat • 9:00 AM – 8:00 PM IST',
   socials: {
-    whatsapp: 'https://wa.me/919876543210?text=Hi%20TradeArena%20Support!',
+    whatsapp: 'https://wa.me/917050862592?text=Hi%20TradeArena%20Support!',
     instagram: 'https://instagram.com/tradearena.india',
     facebook: 'https://facebook.com/tradearena.india',
     twitter: 'https://x.com/tradearena_in',
@@ -57,14 +59,16 @@ function FacebookIcon({ className = 'w-5 h-5' }) {
 }
 
 export default function ContactUsPage() {
-  const { user, showToast } = useAuthWallet();
+  const { user, showToast } = useAuthWallet() || {};
 
   const [fullName, setFullName] = useState(user?.username || '');
   const [email, setEmail] = useState(
-    user?.identifier?.includes('@') ? user.identifier : 'trader.demo@gmail.com'
+    user?.identifier?.includes('@') ? user.identifier : ''
   );
   const [topic, setTopic] = useState('Trading Terminal & Chart Support');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
   const [copiedField, setCopiedField] = useState('');
 
@@ -75,21 +79,46 @@ export default function ContactUsPage() {
     setTimeout(() => setCopiedField(''), 2000);
   }
 
-  function handleSubmitTicket(e) {
+  async function handleSubmitTicket(e) {
     e.preventDefault();
-    if (!fullName.trim() || !message.trim()) return;
+    setErrorMsg('');
+    if (!fullName.trim() || !email.trim() || !message.trim()) return;
 
-    const ticketId = `TA-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSubmittedTicket({
-      id: ticketId,
-      name: fullName.trim(),
-      email: email.trim(),
-      topic,
-      message: message.trim(),
-      time: new Date().toLocaleString('en-IN'),
-    });
-    setMessage('');
-    if (showToast) showToast(`Support Ticket ${ticketId} submitted!`, 'success');
+    setSubmitting(true);
+    try {
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error('Database connection unavailable. Please check .env keys.');
+      }
+
+      const ticketId = `TA-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      const { error } = await supabase.from('contact_messages').insert({
+        user_id: user?.id || null,
+        name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        subject: `[${ticketId}] ${topic}`,
+        message: message.trim(),
+      });
+
+      if (error) throw error;
+
+      setSubmittedTicket({
+        id: ticketId,
+        name: fullName.trim(),
+        email: email.trim(),
+        topic,
+        message: message.trim(),
+        time: new Date().toLocaleString('en-IN'),
+      });
+      setMessage('');
+      if (showToast) {
+        showToast(`Ticket ${ticketId} delivered to Priyanshu's Inbox!`, 'success');
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Failed to submit ticket. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -104,7 +133,7 @@ export default function ContactUsPage() {
         }}
       />
 
-      {/* FLOATING SOCIAL MEDIA DOCK (Fixed Right-Side Floating Icons: WhatsApp, Instagram, Facebook, Email) */}
+      {/* FLOATING SOCIAL MEDIA DOCK */}
       <div className="fixed right-4 bottom-6 z-50 flex flex-col gap-3">
         <a
           href={DEMO_CONTACT_CONFIG.socials.whatsapp}
@@ -174,7 +203,7 @@ export default function ContactUsPage() {
           </div>
         </div>
 
-        {/* 3 Colorful Direct Contact Info Cards (Demo Email, Phone, Location) */}
+        {/* 3 Colorful Direct Contact Info Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Email Card */}
           <div className="card-3d rounded-2xl p-5 bg-[#09090e]/90 backdrop-blur-md border-2 border-pink-500/40 space-y-3 shadow-xl">
@@ -202,7 +231,7 @@ export default function ContactUsPage() {
               <p className="text-[11px] uppercase tracking-wider text-pink-300 font-extrabold">
                 Official Support Email
               </p>
-              <p className="text-base font-extrabold text-white mt-0.5">
+              <p className="text-sm font-extrabold text-white mt-0.5 break-all">
                 {DEMO_CONTACT_CONFIG.supportEmail}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">{DEMO_CONTACT_CONFIG.businessEmail}</p>
@@ -276,17 +305,35 @@ export default function ContactUsPage() {
               <span className="text-[11px] text-pink-300 font-bold">Avg. Reply Under 2 Hours</span>
             </div>
 
+            {errorMsg && (
+              <div className="p-3.5 rounded-2xl bg-red-500/15 border border-red-400/50 text-xs text-red-200 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <span className="font-semibold">{errorMsg}</span>
+              </div>
+            )}
+
             {submittedTicket && (
-              <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 space-y-1 page-transition">
+              <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 space-y-2 page-transition">
                 <div className="flex items-center gap-2 text-emerald-300 font-extrabold text-sm">
                   <CheckCircle2 className="w-5 h-5" />
-                  Ticket #{submittedTicket.id} Received!
+                  Ticket #{submittedTicket.id} Saved to Priyanshu's Inbox!
                 </div>
                 <p className="text-xs text-gray-200">
-                  Thank you <strong>{submittedTicket.name}</strong>! Our team will respond to{' '}
+                  Thank you <strong>{submittedTicket.name}</strong>! Your message has been securely
+                  delivered. We will reply to{' '}
                   <span className="text-emerald-300 font-bold">{submittedTicket.email}</span>{' '}
                   regarding <strong>{submittedTicket.topic}</strong>.
                 </p>
+                <a
+                  href={`mailto:${DEMO_CONTACT_CONFIG.supportEmail}?subject=${encodeURIComponent(
+                    `[${submittedTicket.id}] ${submittedTicket.topic}`
+                  )}&body=${encodeURIComponent(
+                    `From: ${submittedTicket.name} (${submittedTicket.email})\n\n${submittedTicket.message}`
+                  )}`}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-orange-300 hover:text-orange-200 pt-1"
+                >
+                  Also send via Gmail App <ExternalLink className="w-3.5 h-3.5" />
+                </a>
               </div>
             )}
 
@@ -354,10 +401,11 @@ export default function ContactUsPage() {
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-orange-500 via-pink-500 to-purple-600 hover:brightness-110 text-white font-extrabold text-sm uppercase tracking-wider shadow-orange-glow flex items-center justify-center gap-2 transition hover:scale-[1.01] cursor-pointer"
+                disabled={submitting}
+                className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-orange-500 via-pink-500 to-purple-600 hover:brightness-110 text-white font-extrabold text-sm uppercase tracking-wider shadow-orange-glow flex items-center justify-center gap-2 transition hover:scale-[1.01] cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
-                Submit Support Message
+                {submitting ? 'Delivering Message...' : 'Submit Support Message'}
               </button>
             </form>
           </div>

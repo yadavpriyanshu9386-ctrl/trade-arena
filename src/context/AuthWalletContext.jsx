@@ -19,7 +19,7 @@ export function AuthWalletProvider({ children }) {
     }, 4200);
   }, []);
 
-  // Load user profile, holdings, orders & global leaderboard from Supabase
+  // Sync profile, active holdings, verified orders & leaderboard from Supabase
   const syncUserPortfolio = useCallback(async (authUser) => {
     if (!authUser || !supabase) {
       setUser(null);
@@ -30,18 +30,20 @@ export function AuthWalletProvider({ children }) {
     }
 
     try {
-      // 1. Fetch or initialize profile
-      let { data: profile } = await supabase
+      // 1. Fetch or auto-create ₹1,00,000 profile
+      let { data: profile, error: profileErr } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', authUser.id)
-        .single();
+        .maybeSingle();
 
-      if (!profile) {
+      if (!profile && !profileErr) {
         const fallbackName =
           authUser.user_metadata?.username ||
+          authUser.user_metadata?.full_name ||
           authUser.email?.split('@')[0] ||
           'Trader';
+
         const { data: created } = await supabase
           .from('profiles')
           .insert({
@@ -52,6 +54,7 @@ export function AuthWalletProvider({ children }) {
           })
           .select()
           .single();
+
         profile = created;
       }
 
@@ -59,7 +62,7 @@ export function AuthWalletProvider({ children }) {
         setUser(profile);
       }
 
-      // 2. Fetch active holdings, orders & leaderboard in parallel
+      // 2. Fetch holdings, order ledger, daily progress & leaderboard
       const [holdingsRes, ordersRes, progressRes, leadersRes] = await Promise.all([
         supabase
           .from('holdings')
@@ -90,11 +93,11 @@ export function AuthWalletProvider({ children }) {
       setDailyProgress(progressRes.data || []);
       setLeaderboard(leadersRes.data || []);
     } catch (err) {
-      console.error('Supabase sync error:', err.message);
+      console.error('Supabase portfolio sync error:', err.message);
     }
   }, []);
 
-  // Listen to Supabase Auth session lifecycle
+  // Listen to Supabase Auth session changes
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
@@ -120,6 +123,7 @@ export function AuthWalletProvider({ children }) {
         setUser(null);
         setHoldings([]);
         setOrders([]);
+        setDailyProgress([]);
       }
       setLoading(false);
     });
@@ -130,18 +134,56 @@ export function AuthWalletProvider({ children }) {
     };
   }, [syncUserPortfolio]);
 
-  // Email/Password Registration (Strictly grants ₹1,00,000 once via DB trigger)
+  // 1. UNIFIED OTP SEND (Works for BOTH New & Existing Users)
+  async function sendLoginOtp({ email, username }) {
+    if (!supabase) throw new Error('Supabase keys missing in .env');
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: cleanEmail,
+      options: {
+        shouldCreateUser: true,
+        data: {
+          username: username?.trim() || cleanEmail.split('@')[0],
+        },
+      },
+    });
+
+    if (error) throw error;
+    showToast(`6-digit OTP sent to ${cleanEmail}! Check Inbox or Spam.`, 'success');
+    return true;
+  }
+
+  // 2. VERIFY 6-DIGIT OTP & UNLOCK WALLET
+  async function verifyLoginOtp({ email, token }) {
+    if (!supabase) throw new Error('Supabase keys missing in .env');
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: cleanEmail,
+      token: token.trim(),
+      type: 'email',
+    });
+
+    if (error) throw error;
+
+    if (data?.user) {
+      await syncUserPortfolio(data.user);
+      showToast('Verified! Live NSE/BSE Trading Terminal Unlocked.', 'success');
+    }
+    return data;
+  }
+
+  // 3. OPTIONAL EMAIL + PASSWORD SIGNUP
   async function registerUser({ username, identifier, password }) {
     if (!supabase) throw new Error('Supabase keys missing in .env');
-    const cleanEmail = identifier.includes('@')
-      ? identifier.trim().toLowerCase()
-      : `${identifier.replace(/\D/g, '')}@tradearena.in`;
+    const cleanEmail = identifier.trim().toLowerCase();
 
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
       options: {
-        data: { username: username.trim() || 'Trader' },
+        data: { username: username?.trim() || cleanEmail.split('@')[0] },
       },
     });
 
@@ -153,12 +195,10 @@ export function AuthWalletProvider({ children }) {
     return data;
   }
 
-  // Email/Password Sign-In
+  // 4. OPTIONAL EMAIL + PASSWORD LOGIN
   async function loginUser({ identifier, password }) {
     if (!supabase) throw new Error('Supabase keys missing in .env');
-    const cleanEmail = identifier.includes('@')
-      ? identifier.trim().toLowerCase()
-      : `${identifier.replace(/\D/g, '')}@tradearena.in`;
+    const cleanEmail = identifier.trim().toLowerCase();
 
     const { data, error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
@@ -168,12 +208,12 @@ export function AuthWalletProvider({ children }) {
     if (error) throw error;
     if (data?.user) {
       await syncUserPortfolio(data.user);
-      showToast('Authenticated! Live NSE/BSE session unlocked.', 'success');
+      showToast('Authenticated! Welcome back to TradeArena.', 'success');
     }
     return data;
   }
 
-  // Google OAuth Sign-In
+  // 5. GOOGLE ONE-CLICK OAUTH
   async function loginWithGoogle() {
     if (!supabase) throw new Error('Supabase keys missing in .env');
     const { error } = await supabase.auth.signInWithOAuth({
@@ -185,7 +225,7 @@ export function AuthWalletProvider({ children }) {
     if (error) throw error;
   }
 
-  // Secure Logout
+  // 6. SECURE LOGOUT
   async function logoutUser() {
     if (supabase) {
       await supabase.auth.signOut();
@@ -193,10 +233,11 @@ export function AuthWalletProvider({ children }) {
     setUser(null);
     setHoldings([]);
     setOrders([]);
+    setDailyProgress([]);
     showToast('Session locked securely.', 'info');
   }
 
-  // ATOMIC SERVER-SIDE ORDER EXECUTION (Anti-Tamper RPC)
+  // 7. ATOMIC SERVER-SIDE BUY / SELL / GTT SQUARE-OFF EXECUTION
   async function placeOrder({
     symbol,
     exchange = 'NSE',
@@ -228,7 +269,6 @@ export function AuthWalletProvider({ children }) {
 
       if (error) throw error;
 
-      // Refresh wallet, holdings & ledger immediately from PostgreSQL
       const {
         data: { user: authUser },
       } = await supabase.auth.getUser();
@@ -263,11 +303,17 @@ export function AuthWalletProvider({ children }) {
         loading,
         toast,
         showToast,
+        sendLoginOtp,
+        verifyLoginOtp,
         registerUser,
+        signUpUser: registerUser,
         loginUser,
+        signInUser: loginUser,
         loginWithGoogle,
+        signInWithGoogle: loginWithGoogle,
         logoutUser,
         placeOrder,
+        executeTrade: placeOrder,
         refreshPortfolio: async () => {
           if (!supabase) return;
           const {
