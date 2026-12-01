@@ -1,0 +1,223 @@
+{
+  "players": {
+    "+913665595954": {
+      "profile": {
+        "identifier": "+913665595954",
+        "provider": "MOBILE",
+        "username": "5364646",
+        "virtual_balance": 100000,
+        "total_trades": 0,
+        "win_count": 0
+      },
+      "holdings": [],
+      "orders": []
+    },
+    "+915465468468": {
+      "profile": {
+        "identifier": "+915465468468",
+        "provider": "MOBILE",
+        "username": "jygjyjyu",
+        "virtual_balance": 100000,
+        "total_trades": 0,
+        "win_count": 0
+      },
+      "holdings": [],
+      "orders": []
+    },
+    "+911234567890": {
+      "profile": {
+        "identifier": "+911234567890",
+        "provider": "MOBILE",
+        "username": "jyygiug",
+        "virtual_balance": 116561.43,
+        "total_trades": 4,
+        "win_count": 3
+      },
+      "holdings": [],
+      "orders": [
+        {
+          "id": 1795534366592,
+          "symbol": "HDFCBANK",
+          "order_type": "SELL",
+          "trigger_reason": "MANUAL",
+          "price": 1780.38,
+          "quantity": 62,
+          "charges": 129.93,
+          "realized_pnl": 6715.49,
+          "created_at": "09:02 pm"
+        },
+        {
+          "id": 1795534320854,
+          "symbol": "HDFCBANK",
+          "order_type": "BUY",
+          "trigger_reason": "MANUAL",
+          "price": 1669.97,
+          "quantity": 62,
+          "charges": 123.75,
+          "realized_pnl": 0,
+          "created_at": "09:02 pm"
+        },
+        {
+          "id": 1795534285085,
+          "symbol": "HDFCBANK",
+          "order_type": "SELL",
+          "trigger_reason": "GTT_TARGET",
+          "price": 1657.16,
+          "quantity": 60,
+          "charges": 118.53,
+          "realized_pnl": -118.53,
+          "created_at": "09:01 pm"
+        },
+        {
+          "id": 1795534285070,
+          "symbol": "HDFCBANK",
+          "order_type": "BUY",
+          "trigger_reason": "MANUAL",
+          "price": 1657.16,
+          "quantity": 60,
+          "charges": 117.6,
+          "realized_pnl": 0,
+          "created_at": "09:01 pm"
+        },
+        {
+          "id": 1795534224987,
+          "symbol": "TATASTEEL",
+          "order_type": "SELL",
+          "trigger_reason": "MANUAL",
+          "price": 142.86,
+          "quantity": 750,
+          "charges": 126.81,
+          "realized_pnl": 10050.69,
+          "created_at": "09:00 pm"
+        },
+        {
+          "id": 1795534198687,
+          "symbol": "TATASTEEL",
+          "order_type": "BUY",
+          "trigger_reason": "MANUAL",
+          "price": 129.29,
+          "quantity": 750,
+          "charges": 115.51,
+          "realized_pnl": 0,
+          "created_at": "08:59 pm"
+        },
+        {
+          "id": 1795533396568,
+          "symbol": "TATASTEEL",
+          "order_type": "SELL",
+          "trigger_reason": "MANUAL",
+          "price": 127.1,
+          "quantity": 700,
+          "charges": 108.15,
+          "realized_pnl": 374.85,
+          "created_at": "08:46 pm"
+        },
+        {
+          "id": 1795532719947,
+          "symbol": "TATASTEEL",
+          "order_type": "BUY",
+          "trigger_reason": "MANUAL",
+          "price": 126.41,
+          "quantity": 700,
+          "charges": 104.21,
+          "realized_pnl": 0,
+          "created_at": "08:35 pm"
+        }
+      ]
+    },
+    "+916526552251": {
+      "profile": {
+        "identifier": "+916526552251",
+        "provider": "MOBILE",
+        "username": "ugygu",
+        "virtual_balance": 100775.62,
+        "total_trades": 1,
+        "win_count": 1
+      },
+      "holdings": [],
+      "orders": [
+        {
+          "id": 1795710737617,
+          "symbol": "WIPRO",
+          "order_type": "SELL",
+          "trigger_reason": "MANUAL",
+          "price": 199.23,
+          "quantity": 466,
+          "charges": 112.29,
+          "realized_pnl": 884.95,
+          "created_at": "10:02 pm"
+        },
+        {
+          "id": 1795710552228,
+          "symbol": "WIPRO",
+          "order_type": "BUY",
+          "trigger_reason": "MANUAL",
+          "price": 197.09,
+          "quantity": 466,
+          "charges": 109.33,
+          "realized_pnl": 0,
+          "created_at": "09:59 pm"
+        }
+      ]
+    },
+    "+917050862592": {
+      "profile": {
+        "identifier": "+917050862592",
+        "provider": "MOBILE",
+        "username": "priyanshu",
+        "virtual_balance": 100000,
+        "total_trades": 0,
+        "win_count": 0,
+        "sessionToken": "40998a869c7a1b2e1ce5da12441e05d4c7c677b5aaa9268a"
+      },
+      "holdings": [],
+      "orders": []
+    },
+    "+919857462554": {
+      "profile": {
+        "identifier": "+919857462554",
+        "username": "ankush",
+        "provider": "MOBILE",
+        "virtual_balance": 100000,
+        "starter_granted": true,
+        "total_trades": 0,
+        "win_count": 0,
+        "created_at": "2026-11-30T16:11:12.031Z",
+        "sessionToken": "a7f929e8aa71d39f82415edd60bfbe368a0a2142f4d5d5aa"
+      },
+      "holdings": [],
+      "orders": [],
+      "daily_progress": [
+        {
+          "date": "2026-11-30",
+          "net_worth": 100000,
+          "daily_pnl": 0,
+          "trades_count": 0
+        }
+      ]
+    },
+    "+919876543210": {
+      "profile": {
+        "identifier": "+919876543210",
+        "username": "priyanshu",
+        "provider": "MOBILE",
+        "virtual_balance": 100000,
+        "starter_granted": true,
+        "total_trades": 0,
+        "win_count": 0,
+        "created_at": "2026-12-01T11:36:24.426Z",
+        "sessionToken": "bfe345e2854f2dd76ecdae299408cd0a11542c20b1256366"
+      },
+      "holdings": [],
+      "orders": [],
+      "daily_progress": [
+        {
+          "date": "2026-12-01",
+          "net_worth": 100000,
+          "daily_pnl": 0,
+          "trades_count": 0
+        }
+      ]
+    }
+  }
+}
