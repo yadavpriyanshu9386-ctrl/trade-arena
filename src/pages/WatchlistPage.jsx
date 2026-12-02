@@ -50,17 +50,39 @@ export default function WatchlistPage({ onSelectSymbol }) {
     async function fetchBatch() {
       setLoading(true);
       try {
-        const tickers = visibleStocks
-          .map((s) => `${s.symbol}${s.exchange === 'BSE' ? '.BO' : '.NS'}`)
-          .join(',');
-        const res = await fetch(`/api/stocks/quotes?symbols=${encodeURIComponent(tickers)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled && data?.quotes) {
-          setQuotes((prev) => ({ ...prev, ...data.quotes }));
+        const results = await Promise.all(
+          visibleStocks.map(async (s) => {
+            const ticker = `${s.symbol}${s.exchange === 'BSE' ? '.BO' : '.NS'}`;
+            try {
+              const res = await fetch(
+                `/api/stock?symbol=${encodeURIComponent(s.symbol)}&exchange=${
+                  s.exchange || 'NSE'
+                }&timeframe=1d`
+              );
+              if (!res.ok) return null;
+              const data = await res.json();
+              if (!data?.regularMarketPrice) return null;
+
+              const price = Number(data.regularMarketPrice);
+              const prev = Number(data.previousClose || price);
+              const changePct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+
+              return [ticker, { price, changePct }];
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        if (!cancelled) {
+          const updated = {};
+          results.forEach((item) => {
+            if (item) {
+              updated[item[0]] = item[1];
+            }
+          });
+          setQuotes((prev) => ({ ...prev, ...updated }));
         }
-      } catch {
-        // Silent fallback
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -73,14 +95,13 @@ export default function WatchlistPage({ onSelectSymbol }) {
       if (status.session === 'LIVE' || status.session === 'PRE_OPEN') {
         fetchBatch();
       }
-    }, 6000);
+    }, 8000);
 
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
   }, [visibleStocks]);
-
   function openInArena(symbol) {
     onSelectSymbol(symbol);
     navigate('/arena');
