@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   Flame,
   CandlestickChart,
@@ -14,7 +14,6 @@ import {
   HelpCircle,
   Mail,
   Sparkles,
-  LogOut,
   ShieldCheck,
 } from 'lucide-react';
 import { useAuthWallet } from '../../context/AuthWalletContext';
@@ -93,13 +92,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar() {
-  const { user, logoutUser } = useAuthWallet();
-  const navigate = useNavigate();
-
-  function handleLogout() {
-    logoutUser();
-    navigate('/');
-  }
+  const { user } = useAuthWallet();
 
   return (
     <aside
@@ -108,7 +101,7 @@ export default function Sidebar() {
     >
       <div className="flex flex-col min-h-0 flex-1">
         {/* Brand Header */}
-        <div className="p-5 flex items-center gap-3 border-b border-pink-500/20 shrink-0">
+        <div className="p-4 md:p-5 flex items-center gap-3 border-b border-pink-500/20 shrink-0">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 via-pink-500 to-amber-400 flex items-center justify-center shadow-orange-glow">
             <Flame className="w-6 h-6 text-white" />
           </div>
@@ -154,8 +147,8 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      {/* Bottom User Card */}
-      <div className="p-4 border-t border-pink-500/20 hidden md:block space-y-3 shrink-0">
+      {/* Bottom User Card (Desktop) */}
+      <div className="p-4 border-t border-pink-500/20 hidden md:block shrink-0">
         <div className="p-3 rounded-xl bg-[#050508] border border-pink-500/25">
           <div className="flex items-center gap-2 text-xs font-extrabold text-pink-200">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -163,13 +156,6 @@ export default function Sidebar() {
           </div>
           <p className="text-[10px] text-gray-400 truncate mt-0.5">{user?.identifier}</p>
         </div>
-
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-extrabold transition cursor-pointer"
-        >
-          <LogOut className="w-3.5 h-3.5" /> Lock & Exit
-        </button>
       </div>
     </aside>
   );

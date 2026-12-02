@@ -4,18 +4,18 @@ import {
   Search,
   Coins,
   Briefcase,
-  Sparkles,
   TrendingUp,
   TrendingDown,
   Radio,
   X,
+  LogOut,
 } from 'lucide-react';
 import { NSE_STOCKS } from '../../utils/nseStocksList';
 import { useAuthWallet } from '../../context/AuthWalletContext';
 import { getIndianMarketStatus } from '../../hooks/useStockData';
 
 export default function TopBar({ selectedSymbol, onSelectSymbol }) {
-  const { user, holdings } = useAuthWallet();
+  const { user, holdings, logoutUser } = useAuthWallet();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -28,7 +28,7 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
   // Filter across all 2,100+ NSE & BSE stocks (prioritize exact symbol prefix matches first)
   const filteredStocks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return NSE_STOCKS.slice(0, 20);
+    if (!q) return NSE_STOCKS.slice(0, 15);
 
     const exactStarts = [];
     const partialMatches = [];
@@ -45,10 +45,10 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
         partialMatches.push(s);
       }
 
-      if (exactStarts.length + partialMatches.length >= 25) break;
+      if (exactStarts.length + partialMatches.length >= 20) break;
     }
 
-    return [...exactStarts, ...partialMatches].slice(0, 20);
+    return [...exactStarts, ...partialMatches].slice(0, 15);
   }, [query]);
 
   // Close dropdown on outside click
@@ -62,7 +62,7 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Fetch live NSE/BSE prices for visible search results
+  // Fetch live NSE/BSE prices for visible search results using working /api/stock endpoint
   useEffect(() => {
     if (!isOpen || filteredStocks.length === 0) return;
 
@@ -71,19 +71,39 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
     async function loadBatchQuotes() {
       setLoadingQuotes(true);
       try {
-        const tickerList = filteredStocks
-          .map((s) => `${s.symbol}${s.exchange === 'BSE' ? '.BO' : '.NS'}`)
-          .join(',');
+        const results = await Promise.all(
+          filteredStocks.map(async (s) => {
+            const ticker = `${s.symbol}${s.exchange === 'BSE' ? '.BO' : '.NS'}`;
+            try {
+              const res = await fetch(
+                `/api/stock?symbol=${encodeURIComponent(s.symbol)}&exchange=${
+                  s.exchange || 'NSE'
+                }&timeframe=1d`
+              );
+              if (!res.ok) return null;
+              const data = await res.json();
+              if (!data?.regularMarketPrice) return null;
 
-        const res = await fetch(`/api/stocks/quotes?symbols=${encodeURIComponent(tickerList)}`);
-        if (!res.ok) return;
-        const data = await res.json();
+              const price = Number(data.regularMarketPrice);
+              const prev = Number(data.previousClose || price);
+              const changePct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
 
-        if (!cancelled && data?.quotes) {
-          setLiveQuotes((prev) => ({ ...prev, ...data.quotes }));
+              return [ticker, { price, changePct }];
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        if (!cancelled) {
+          const updated = {};
+          results.forEach((item) => {
+            if (item) {
+              updated[item[0]] = item[1];
+            }
+          });
+          setLiveQuotes((prev) => ({ ...prev, ...updated }));
         }
-      } catch {
-        // Silent fallback
       } finally {
         if (!cancelled) setLoadingQuotes(false);
       }
@@ -96,7 +116,7 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
       if (status.session === 'LIVE' || status.session === 'PRE_OPEN') {
         loadBatchQuotes();
       }
-    }, 5000);
+    }, 6000);
 
     return () => {
       cancelled = true;
@@ -120,13 +140,18 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
     navigate('/arena');
   }
 
+  function handleLogout() {
+    logoutUser();
+    navigate('/');
+  }
+
   return (
     <header
       style={{ backgroundColor: '#09090e' }}
-      className="sticky top-0 z-40 bg-[#09090e] border-b border-pink-500/30 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-4 shadow-lg"
+      className="sticky top-0 z-40 bg-[#09090e] border-b border-pink-500/30 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg"
     >
       {/* LEFT: Solid-Dark Stock Search Selector with Right-Side Live Prices */}
-      <div ref={dropdownRef} className="relative w-full md:w-[460px]">
+      <div ref={dropdownRef} className="relative w-full md:w-[420px]">
         <div
           onClick={() => setIsOpen(true)}
           className={`flex items-center rounded-2xl bg-[#050508] border transition-all duration-300 px-3.5 py-2.5 ${
@@ -140,8 +165,8 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
             type="text"
             placeholder={
               selectedSymbol
-                ? `Search ${NSE_STOCKS.length.toLocaleString('en-IN')}+ NSE/BSE stocks (Active: ${selectedSymbol})...`
-                : `Search ${NSE_STOCKS.length.toLocaleString('en-IN')}+ NSE/BSE stocks by name or symbol...`
+                ? `Search ${NSE_STOCKS.length.toLocaleString('en-IN')}+ stocks (Active: ${selectedSymbol})...`
+                : `Search ${NSE_STOCKS.length.toLocaleString('en-IN')}+ NSE/BSE stocks...`
             }
             value={query}
             onFocus={() => setIsOpen(true)}
@@ -174,7 +199,7 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
           )}
         </div>
 
-        {/* EXPANDED SOLID-DARK DROPDOWN LIST (Zero Transparency Overlap) */}
+        {/* EXPANDED SOLID-DARK DROPDOWN LIST */}
         {isOpen && (
           <div
             style={{ backgroundColor: '#09090e' }}
@@ -231,7 +256,7 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
                             {stock.exchange}
                           </span>
                           <span className="text-[10px] text-gray-400 hidden sm:inline">
-                            • {stock.sector}
+                            - {stock.sector}
                           </span>
                         </div>
                         <p className="text-[11px] text-gray-300 truncate mt-0.5">{stock.name}</p>
@@ -277,49 +302,57 @@ export default function TopBar({ selectedSymbol, onSelectSymbol }) {
         )}
       </div>
 
-      {/* RIGHT: Virtual Wallet & Deployed Capital Cards */}
-      <div className="flex items-center gap-3">
-        <div
-          style={{ backgroundColor: '#050508' }}
-          className="card-3d px-4 py-2 rounded-2xl bg-[#050508] border border-pink-400/35 flex items-center gap-2.5 shadow-pink-glow"
-        >
-          <div className="p-2 rounded-xl bg-orange-500/20 text-orange-400">
-            <Coins className="w-4 h-4" />
+      {/* RIGHT: Virtual Wallet, Deployed Capital & Top-Right Logout Button (Visible on Mobile & Desktop) */}
+      <div className="flex items-center justify-between md:justify-end gap-2.5 w-full md:w-auto">
+        <div className="flex items-center gap-2.5">
+          <div
+            style={{ backgroundColor: '#050508' }}
+            className="card-3d px-3.5 py-2 rounded-2xl bg-[#050508] border border-pink-400/35 flex items-center gap-2 shadow-pink-glow"
+          >
+            <div className="p-1.5 rounded-xl bg-orange-500/20 text-orange-400">
+              <Coins className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-pink-300/80 font-extrabold">
+                Available Coins
+              </p>
+              <p className="text-xs md:text-sm font-extrabold text-gradient-primary">
+                ₹
+                {Number(user?.virtual_balance || 0).toLocaleString('en-IN', {
+                  minimumFractionDigits: 2,
+                })}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-pink-300/80 font-extrabold">
-              Available Coins
-            </p>
-            <p className="text-sm md:text-base font-extrabold text-gradient-primary">
-              ₹
-              {Number(user?.virtual_balance || 0).toLocaleString('en-IN', {
-                minimumFractionDigits: 2,
-              })}
-            </p>
+
+          <div
+            style={{ backgroundColor: '#050508' }}
+            className="card-3d hidden lg:flex px-3.5 py-2 rounded-2xl bg-[#050508] border border-pink-500/25 items-center gap-2"
+          >
+            <div className="p-1.5 rounded-xl bg-pink-500/15 text-pink-400">
+              <Briefcase className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[9px] uppercase tracking-wider text-gray-400 font-extrabold">
+                Deployed Margin
+              </p>
+              <p className="text-xs md:text-sm font-extrabold text-white">
+                ₹{investedCapital.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div
-          style={{ backgroundColor: '#050508' }}
-          className="card-3d hidden sm:flex px-4 py-2 rounded-2xl bg-[#050508] border border-pink-500/25 items-center gap-2.5"
+        {/* TOP-RIGHT LOGOUT BUTTON (Visible on both Phone & Desktop) */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300 border border-red-500/40 text-xs font-extrabold transition cursor-pointer shrink-0 shadow-md"
+          title="Logout"
         >
-          <div className="p-2 rounded-xl bg-pink-500/15 text-pink-400">
-            <Briefcase className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400 font-extrabold">
-              Deployed Margin
-            </p>
-            <p className="text-sm font-extrabold text-white">
-              ₹{investedCapital.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-        </div>
-
-        <div className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#161020] border border-pink-400/35 text-[11px] font-extrabold text-pink-200">
-          <Sparkles className="w-3.5 h-3.5 text-orange-400" />
-          Strict 1x Grant
-        </div>
+          <LogOut className="w-4 h-4" />
+          <span>Logout</span>
+        </button>
       </div>
     </header>
   );

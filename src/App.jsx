@@ -42,7 +42,7 @@ function ToastNotification() {
   return (
     <div
       style={{ backgroundColor: '#09090e' }}
-      className={`fixed bottom-5 right-5 z-[9999] max-w-sm px-4 py-3.5 rounded-2xl bg-[#09090e] border-2 ${styles} shadow-[0_20px_50px_rgba(0,0,0,0.95)] flex items-center gap-3 page-transition`}
+      className={`fixed bottom-5 right-4 left-4 sm:left-auto sm:right-5 z-[9999] max-w-sm px-4 py-3.5 rounded-2xl bg-[#09090e] border-2 ${styles} shadow-[0_20px_50px_rgba(0,0,0,0.95)] flex items-center gap-3 page-transition`}
     >
       <Icon className="w-5 h-5 shrink-0 text-orange-400" />
       <p className="text-xs font-extrabold leading-snug">{toast.message}</p>
@@ -82,13 +82,10 @@ function ProtectedShell({ selectedSymbol, setSelectedSymbol }) {
           className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto page-transition"
         >
           <Routes>
-            {/* 1. STOCKS Directory (2,100+ NSE & BSE Equities) */}
             <Route
               path="/watchlist"
               element={<WatchlistPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 2. Trading Arena (Live Multi-Timeframe Chart & Order Terminal) */}
             <Route
               path="/arena"
               element={
@@ -98,59 +95,35 @@ function ProtectedShell({ selectedSymbol, setSelectedSymbol }) {
                 />
               }
             />
-
-            {/* 3. My Portfolio & Net Worth */}
             <Route
               path="/portfolio"
               element={<PortfolioPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 4. Profit / Loss History & Tax Ledger */}
             <Route
               path="/pnl-history"
               element={<PnlHistoryPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 5. Real-Time Price Alarms & Sound Chimes */}
             <Route
               path="/alerts"
               element={<PriceAlertsPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 6. AI Stock Scanner & Volatility Risk Meter */}
             <Route
               path="/ai-scanner"
               element={<AiScannerPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 7. Live Market Pulse & Tomorrow's Spotlight */}
             <Route
               path="/news"
               element={<MarketNewsPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 8. Personal Trade Journal & Discipline Tracker */}
             <Route
               path="/journal"
               element={<TradeJournalPage onSelectSymbol={setSelectedSymbol} />}
             />
-
-            {/* 9. Global Leaderboard */}
             <Route path="/leaderboard" element={<LeaderboardPage />} />
-
-            {/* 10. Risk, Margin & Statutory Charges Calculator */}
             <Route path="/calculator" element={<CalculatorPage />} />
-
-            {/* 11. Learn Trading Academy */}
             <Route path="/academy" element={<AcademyPage />} />
-
-            {/* 12. Help Center & 10 Most Common FAQs */}
             <Route path="/help" element={<HelpCenterPage />} />
-
-            {/* 13. Contact Us & Floating Social Desk */}
             <Route path="/contact" element={<ContactUsPage />} />
-
-            {/* Default Authenticated Landing -> STOCKS */}
             <Route path="*" element={<Navigate to="/watchlist" replace />} />
           </Routes>
         </main>
@@ -175,7 +148,6 @@ function AppRoutes() {
     <>
       <ToastNotification />
       <Routes>
-        {/* Public Welcome & Auth Routes */}
         <Route
           path="/"
           element={user ? <Navigate to="/watchlist" replace /> : <LandingPage />}
@@ -184,8 +156,6 @@ function AppRoutes() {
           path="/auth"
           element={user ? <Navigate to="/watchlist" replace /> : <AuthPage />}
         />
-
-        {/* Protected Trading Platform Routes */}
         <Route
           path="/*"
           element={
