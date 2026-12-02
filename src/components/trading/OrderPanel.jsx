@@ -190,27 +190,37 @@ export default function OrderPanel({ symbol, livePrice, onPreviewLevels }) {
     e.preventDefault();
     if (qtyNum <= 0 || effectivePrice <= 0 || isTradingClosed) return;
 
-    // LIMIT ORDER QUEUE
-    if (orderType === 'LIMIT') {
-      const shouldQueueBuy = side === 'BUY' && effectivePrice < livePrice;
-      const shouldQueueSell = side === 'SELL' && effectivePrice > livePrice;
-
-      if (shouldQueueBuy || shouldQueueSell) {
-        setPendingOrders((prev) => [
-          {
-            id: Date.now(),
-            symbol,
-            side,
-            productType,
-            limitPrice: effectivePrice,
-            quantity: qtyNum,
-            stopLoss: useGtt ? slNum : null,
-            targetPrice: useGtt ? tgtNum : null,
-          },
-          ...prev,
-        ]);
+    if (side === 'BUY') {
+      const res = await executeBuy({
+        symbol,
+        price: executionPrice,
+        quantity: qtyNum,
+        productType,
+        stopLoss: useGtt ? slNum : null,
+        targetPrice: useGtt ? tgtNum : null,
+      });
+      if (res?.success) {
+        if (productType === 'MIS') {
+          setIntradayPositions((prev) => [
+            ...prev,
+            { symbol, quantity: qtyNum, entryPrice: executionPrice },
+          ]);
+        }
         setQuantity('');
-        return;
+      }
+    } else {
+      const res = await executeSell({
+        symbol,
+        price: executionPrice,
+        quantity: qtyNum,
+        productType,
+        triggerReason: productType === 'MIS' ? 'INTRADAY_EXIT' : 'MANUAL',
+      });
+      if (res?.success) {
+        if (productType === 'MIS') {
+          setIntradayPositions((prev) => prev.filter((p) => p.symbol !== symbol));
+        }
+        setQuantity('');
       }
     }
 

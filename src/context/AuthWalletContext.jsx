@@ -134,7 +134,7 @@ export function AuthWalletProvider({ children }) {
     };
   }, [syncUserPortfolio]);
 
-  // 1. UNIFIED OTP SEND (Works for BOTH New & Existing Users)
+  // 1. UNIFIED OTP SEND
   async function sendLoginOtp({ email, username }) {
     if (!supabase) throw new Error('Supabase keys missing in .env');
     const cleanEmail = email.trim().toLowerCase();
@@ -251,7 +251,7 @@ export function AuthWalletProvider({ children }) {
   }) {
     if (!supabase || !user) {
       showToast('Please log in to execute orders.', 'error');
-      return { success: false };
+      return { success: false, error: 'Not logged in' };
     }
 
     try {
@@ -287,9 +287,49 @@ export function AuthWalletProvider({ children }) {
       );
       return { success: true, data };
     } catch (err) {
+      console.error('Order execution error:', err);
       showToast(err.message || 'Order rejected by risk engine.', 'error');
       return { success: false, error: err.message };
     }
+  }
+
+  // Wrapper for OrderPanel.jsx executeBuy
+  async function executeBuy({
+    symbol,
+    price,
+    quantity,
+    productType = 'CNC',
+    stopLoss = null,
+    targetPrice = null,
+  }) {
+    return placeOrder({
+      symbol,
+      side: 'BUY',
+      productType,
+      quantity,
+      price,
+      stopLoss,
+      targetPrice,
+      triggerReason: 'EXECUTED',
+    });
+  }
+
+  // Wrapper for OrderPanel.jsx executeSell
+  async function executeSell({
+    symbol,
+    price,
+    quantity,
+    productType = 'CNC',
+    triggerReason = 'MANUAL',
+  }) {
+    return placeOrder({
+      symbol,
+      side: 'SELL',
+      productType,
+      quantity,
+      price,
+      triggerReason,
+    });
   }
 
   return (
@@ -314,6 +354,8 @@ export function AuthWalletProvider({ children }) {
         logoutUser,
         placeOrder,
         executeTrade: placeOrder,
+        executeBuy,
+        executeSell,
         refreshPortfolio: async () => {
           if (!supabase) return;
           const {
